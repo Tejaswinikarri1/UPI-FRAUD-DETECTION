@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}QR Code Validation - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4><i class="fas fa-qrcode me-2"></i>QR Code Validator</h4>
+                    <p class="text-muted mb-0">Upload payment QR codes to detect fraud and validate authenticity</p>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" id="qrForm">
+                        <div class="mb-4">
+                            <label class="form-label">QR Code Image</label>
+                            <div class="file-upload-wrapper">
+                                <input type="file" id="qr_image" name="qr_image" accept="image/*" required>
+                                <div class="file-upload-area" id="qrDropArea">
+                                    <i class="fas fa-qrcode file-upload-icon"></i>
+                                    <div class="file-upload-text">Drag and drop QR code image here</div>
+                                    <div class="file-upload-hint">or click to browse files</div>
+                                    <div class="mt-3">
+                                        <small class="text-muted">Supported formats: PNG, JPG, JPEG (Max: 16MB)</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="qrPreview" class="mt-3" style="display: none;"></div>
+                        </div>
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                                <i class="fas fa-search me-2"></i>Analyze QR Code
+                            </button>
+                        </div>
+                    </form>
+                    
+                    {% if validation_result %}
+                    <hr class="my-4">
+                    <div class="analysis-results">
+                        <h5><i class="fas fa-chart-line me-2"></i>Analysis Results</h5>
+                        
+                        {% if validation_result.success %}
+                            {% if validation_result.results %}
+                                {% for result in validation_result.results %}
+                                <div class="card mt-3">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <h6 class="card-title">
+                                                    <i class="fas fa-qrcode me-2"></i>{{ result.type }} QR Code
+                                                </h6>
+                                                
+                                                {% if result.upi_info %}
+                                                <div class="row mb-3">
+                                                    <div class="col-sm-4"><strong>UPI ID:</strong></div>
+                                                    <div class="col-sm-8">{{ result.upi_info.pa or 'Not available' }}</div>
+                                                </div>
+                                                <div class="row mb-3">
+                                                    <div class="col-sm-4"><strong>Payee Name:</strong></div>
+                                                    <div class="col-sm-8">{{ result.upi_info.pn or 'Not available' }}</div>
+                                                </div>
+                                                <div class="row mb-3">
+                                                    <div class="col-sm-4"><strong>Amount:</strong></div>
+                                                    <div class="col-sm-8">
+                                                        {% if result.upi_info.am %}
+                                                            ₹{{ result.upi_info.am }}
+                                                        {% else %}
+                                                            Not specified
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                {% if result.upi_info.tn %}
+                                                <div class="row mb-3">
+                                                    <div class="col-sm-4"><strong>Transaction Note:</strong></div>
+                                                    <div class="col-sm-8">{{ result.upi_info.tn }}</div>
+                                                </div>
+                                                {% endif %}
+                                                {% endif %}
+                                                
+                                                <div class="row mb-3">
+                                                    <div class="col-sm-4"><strong>Raw Data:</strong></div>
+                                                    <div class="col-sm-8">
+                                                        <code class="text-wrap">{{ result.raw_data[:100] }}{% if result.raw_data|length > 100 %}...{% endif %}</code>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-md-4 text-center">
+                                                <div class="mb-3">
+                                                    <h4 class="mb-1">
+                                                        <span class="badge badge-{{ 'danger' if result.is_fraud else 'success' }} badge-lg">
+                                                            {{ result.fraud_level }}
+                                                        </span>
+                                                    </h4>
+                                                    <small class="text-muted">Risk Level</small>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <div class="progress mb-2" style="height: 20px;">
+                                                        <div class="progress-bar progress-bar-{{ 'danger' if result.fraud_score > 0.6 else 'warning' if result.fraud_score > 0.3 else 'success' }}" 
+                                                             style="width: {{ (result.fraud_score * 100)|round }}%">
+                                                            {{ (result.fraud_score * 100)|round }}%
+                                                        </div>
+                                                    </div>
+                                                    <small class="text-muted">Fraud Score</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {% if result.fraud_indicators %}
+                                        <div class="mt-3">
+                                            <h6><i class="fas fa-exclamation-triangle me-2 text-warning"></i>Fraud Indicators</h6>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                {% for indicator in result.fraud_indicators %}
+                                                <span class="fraud-indicator">{{ indicator }}</span>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if result.upi_validation and result.upi_validation.suspicious_indicators %}
+                                        <div class="mt-3">
+                                            <h6><i class="fas fa-shield-alt me-2 text-info"></i>UPI Validation Issues</h6>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                {% for indicator in result.upi_validation.suspicious_indicators %}
+                                                <span class="badge bg-warning text-dark">{{ indicator }}</span>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                No QR codes detected in the uploaded image.
+                            </div>
+                            {% endif %}
+                        {% else %}
+                        <div class="alert alert-danger">
+                            <i class="fas fa-times-circle me-2"></i>
+                            Error: {{ validation_result.error }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-info-circle me-2"></i>QR Code Tips</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6><i class="fas fa-check-circle me-2 text-success"></i>What to Look For</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-dot-circle me-2 text-primary"></i>Verified merchant names</li>
+                            <li><i class="fas fa-dot-circle me-2 text-primary"></i>Known banking domains</li>
+                            <li><i class="fas fa-dot-circle me-2 text-primary"></i>Clear amount specifications</li>
+                            <li><i class="fas fa-dot-circle me-2 text-primary"></i>Official payment apps</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6><i class="fas fa-exclamation-triangle me-2 text-danger"></i>Red Flags</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-times-circle me-2 text-danger"></i>Unknown domains</li>
+                            <li><i class="fas fa-times-circle me-2 text-danger"></i>Suspicious amounts (₹1)</li>
+                            <li><i class="fas fa-times-circle me-2 text-danger"></i>Urgent payment requests</li>
+                            <li><i class="fas fa-times-circle me-2 text-danger"></i>Missing payee information</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        <strong>Pro Tip:</strong> Always verify the recipient details before making any payment, even if the QR code appears legitimate.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Drag and drop functionality for QR validation
+const qrDropArea = document.getElementById('qrDropArea');
+const qrFileInput = document.getElementById('qr_image');
+const qrPreview = document.getElementById('qrPreview');
+const analyzeBtn = document.getElementById('analyzeBtn');
+
+// File upload events for QR
+qrDropArea.addEventListener('click', () => qrFileInput.click());
+qrDropArea.addEventListener('dragover', handleDragOver);
+qrDropArea.addEventListener('dragleave', handleDragLeave);
+qrDropArea.addEventListener('drop', handleQRDrop);
+qrFileInput.addEventListener('change', handleQRFileSelect);
+
+function handleDragOver(e) {
+    e.preventDefault();
+    qrDropArea.classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+    e.preventDefault();
+    qrDropArea.classList.remove('drag-over');
+}
+
+function handleQRDrop(e) {
+    e.preventDefault();
+    qrDropArea.classList.remove('drag-over');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        qrFileInput.files = files;
+        handleQRFileSelect();
+    }
+}
+
+function handleQRFileSelect() {
+    const file = qrFileInput.files[0];
+    if (file) {
+        if (file.size > 16 * 1024 * 1024) {
+            alert('File size must be less than 16MB');
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            qrPreview.style.display = 'block';
+            qrPreview.innerHTML = `
+                <div class="text-center">
+                    <img src="${e.target.result}" alt="QR Preview" class="img-fluid" style="max-height: 200px; border: 1px solid var(--border-color); border-radius: 10px;">
+                    <div class="mt-2">
+                        <small class="text-muted">${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)</small>
+                    </div>
+                </div>
+            `;
+        };
+        reader.readAsDataURL(file);
+        
+        qrDropArea.innerHTML = `
+            <i class="fas fa-check-circle file-upload-icon text-success"></i>
+            <div class="file-upload-text">File selected: ${file.name}</div>
+            <div class="file-upload-hint">Click to change file</div>
+        `;
+    }
+}
+
+// Form submission with loading state
+document.getElementById('qrForm').addEventListener('submit', function(e) {
+    analyzeBtn.disabled = true;
+    analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing QR Code...';
+});
+</script>
+{% endblock %}

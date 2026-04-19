@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center min-vh-100 align-items-center">
+        <div class="col-md-6 text-center">
+            <div class="error-page">
+                <!-- SVG Illustration -->
+                <svg width="300" height="200" viewBox="0 0 300 200" class="mb-4">
+                    <defs>
+                        <linearGradient id="errorGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#6c757d;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#adb5bd;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    
+                    <!-- 404 Text -->
+                    <text x="150" y="80" text-anchor="middle" fill="url(#errorGradient)" 
+                          font-family="Arial, sans-serif" font-size="48" font-weight="bold">404</text>
+                    
+                    <!-- Broken shield -->
+                    <path d="M120 120 L140 100 L140 140 Q140 160 120 170 Q100 160 100 140 L100 100 Z" 
+                          fill="none" stroke="var(--bs-secondary)" stroke-width="3" stroke-dasharray="5,5"/>
+                    <path d="M110 130 L130 110" stroke="var(--bs-danger)" stroke-width="4" stroke-linecap="round"/>
+                    
+                    <!-- Search icon -->
+                    <circle cx="200" cy="130" r="15" fill="none" stroke="var(--bs-secondary)" stroke-width="3"/>
+                    <path d="m210 140 l10 10" stroke="var(--bs-secondary)" stroke-width="3" stroke-linecap="round"/>
+                    <text x="200" y="137" text-anchor="middle" fill="var(--bs-secondary)" 
+                          font-family="Arial" font-size="16">?</text>
+                </svg>
+                
+                <h1 class="display-4 text-muted mb-3">Page Not Found</h1>
+                <p class="lead text-muted mb-4">
+                    The page you're looking for doesn't exist or has been moved.
+                </p>
+                
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a href="{{ url_for('index') }}" class="btn btn-primary">
+                        <i class="fas fa-home me-2"></i>Go Home
+                    </a>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary" onclick="history.back()">
+                        <i class="fas fa-arrow-left me-2"></i>Go Back
+                    </button>
+                </div>
+                
+                <div class="mt-5">
+                    <h5 class="text-muted mb-3">Quick Links</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <a href="{{ url_for('upi_validation') }}" class="btn btn-outline-success btn-sm w-100">
+                                <i class="fas fa-user-check me-2"></i>UPI Validation
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <a href="{{ url_for('screenshot_validation') }}" class="btn btn-outline-warning btn-sm w-100">
+                                <i class="fas fa-image me-2"></i>Screenshot Analysis
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <a href="{{ url_for('transaction_history') }}" class="btn btn-outline-info btn-sm w-100">
+                                <i class="fas fa-history me-2"></i>Transaction History
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

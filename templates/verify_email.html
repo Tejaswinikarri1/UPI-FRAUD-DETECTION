@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Email Verification - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header text-center">
+                    <h3><i class="fas fa-envelope-circle-check me-2 text-success"></i>Email Verification</h3>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-envelope fa-3x text-primary mb-3"></i>
+                        <p class="text-muted">We've sent a 6-digit verification code to your Gmail address. Please enter it below to complete your registration.</p>
+                    </div>
+                    
+                    <form method="POST" id="verificationForm">
+                        <div class="mb-3">
+                            <label for="otp" class="form-label">Verification Code</label>
+                            <input type="text" class="form-control form-control-lg text-center" 
+                                   id="otp" name="otp" maxlength="6" pattern="[0-9]{6}" 
+                                   placeholder="Enter 6-digit code" required>
+                            <div class="form-text">Enter the 6-digit code sent to your email</div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mb-3">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-check-circle me-2"></i>Verify Email
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="text-center">
+                        <p class="text-muted mb-2">Didn't receive the code?</p>
+                        <button type="button" class="btn btn-secondary" id="resendBtn" onclick="resendOTP()">
+                            <i class="fas fa-redo me-2"></i>Resend Code
+                        </button>
+                        <div id="countdown" class="text-muted mt-2" style="display: none;"></div>
+                    </div>
+                </div>
+                
+                <div class="card-footer text-center">
+                    <small class="text-muted">
+                        <i class="fas fa-shield-alt me-1"></i>
+                        Your email verification ensures account security
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let countdownTimer;
+let isResending = false;
+
+// Auto-format OTP input
+document.getElementById('otp').addEventListener('input', function(e) {
+    this.value = this.value.replace(/[^0-9]/g, '');
+    if (this.value.length === 6) {
+        document.getElementById('verificationForm').submit();
+    }
+});
+
+function resendOTP() {
+    if (isResending) return;
+    
+    isResending = true;
+    const resendBtn = document.getElementById('resendBtn');
+    const countdown = document.getElementById('countdown');
+    
+    resendBtn.disabled = true;
+    resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Sending...';
+    
+    fetch('/resend_otp', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage('Verification code sent successfully!', 'success');
+            startCountdown();
+        } else {
+            showMessage(data.message || 'Failed to send verification code', 'error');
+            resendBtn.disabled = false;
+            resendBtn.innerHTML = '<i class="fas fa-redo me-2"></i>Resend Code';
+            isResending = false;
+        }
+    })
+    .catch(error => {
+        showMessage('Network error. Please try again.', 'error');
+        resendBtn.disabled = false;
+        resendBtn.innerHTML = '<i class="fas fa-redo me-2"></i>Resend Code';
+        isResending = false;
+    });
+}
+
+function startCountdown() {
+    let timeLeft = 60;
+    const resendBtn = document.getElementById('resendBtn');
+    const countdown = document.getElementById('countdown');
+    
+    countdown.style.display = 'block';
+    
+    countdownTimer = setInterval(() => {
+        countdown.textContent = `You can resend in ${timeLeft} seconds`;
+        timeLeft--;
+        
+        if (timeLeft < 0) {
+            clearInterval(countdownTimer);
+            countdown.style.display = 'none';
+            resendBtn.disabled = false;
+            resendBtn.innerHTML = '<i class="fas fa-redo me-2"></i>Resend Code';
+            isResending = false;
+        }
+    }, 1000);
+}
+
+function showMessage(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type === 'error' ? 'danger' : 'success'} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        <i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'check-circle'} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    const container = document.querySelector('.container');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+// Focus on OTP input when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('otp').focus();
+});
+</script>
+{% endblock %}

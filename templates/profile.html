@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Profile Settings - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Profile Header -->
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    <div class="profile-avatar mb-3">
+                        <i class="fas fa-user-circle fa-5x text-primary"></i>
+                    </div>
+                    <h3>{{ current_user.first_name }} {{ current_user.last_name or '' }}</h3>
+                    <p class="text-muted">@{{ current_user.username }}</p>
+                    <p class="text-muted">
+                        <i class="fas fa-calendar-alt me-2"></i>
+                        Member since {{ current_user.created_at.strftime('%B %Y') }}
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Profile Settings Form -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-edit me-2"></i>
+                        Profile Settings
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="profileForm">
+                        <!-- Basic Information -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Basic Information
+                                </h6>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="first_name" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="first_name" 
+                                       name="first_name" value="{{ current_user.first_name or '' }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="last_name" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="last_name" 
+                                       name="last_name" value="{{ current_user.last_name or '' }}">
+                            </div>
+                        </div>
+                        
+                        <!-- Contact Information -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-address-book me-2"></i>
+                                    Contact Information
+                                </h6>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="email" class="form-label">Email Address</label>
+                                <input type="email" class="form-control" id="email" 
+                                       name="email" value="{{ current_user.email }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" id="phone" 
+                                       name="phone" value="{{ current_user.phone or '' }}">
+                            </div>
+                        </div>
+                        
+                        <!-- Account Security -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-lock me-2"></i>
+                                    Change Password
+                                </h6>
+                                <p class="text-muted small">Leave password fields empty if you don't want to change your password.</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="current_password" class="form-label">Current Password</label>
+                                <input type="password" class="form-control" id="current_password" 
+                                       name="current_password" autocomplete="current-password">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="new_password" class="form-label">New Password</label>
+                                <input type="password" class="form-control" id="new_password" 
+                                       name="new_password" autocomplete="new-password">
+                                <div class="password-strength mt-2" style="display: none;">
+                                    <div class="progress" style="height: 5px;">
+                                        <div class="progress-bar" id="passwordStrength" 
+                                             role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                    <small class="text-muted" id="passwordStrengthText"></small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex gap-3">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>
+                                        Save Changes
+                                    </button>
+                                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                                        <i class="fas fa-times me-2"></i>
+                                        Cancel
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Account Statistics -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        Account Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-item">
+                                <i class="fas fa-exchange-alt fa-2x text-primary mb-2"></i>
+                                <h4>{{ current_user.get_stats().total_transactions }}</h4>
+                                <p class="text-muted">Total Transactions</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-item">
+                                <i class="fas fa-user-check fa-2x text-success mb-2"></i>
+                                <h4>{{ current_user.get_stats().total_upi_checks }}</h4>
+                                <p class="text-muted">UPI Validations</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-item">
+                                <i class="fas fa-image fa-2x text-info mb-2"></i>
+                                <h4>{{ current_user.get_stats().total_screenshot_checks }}</h4>
+                                <p class="text-muted">Screenshot Checks</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-item">
+                                <i class="fas fa-exclamation-triangle fa-2x text-danger mb-2"></i>
+                                <h4>{{ current_user.get_stats().fraudulent_transactions }}</h4>
+                                <p class="text-muted">Fraud Detected</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Account Actions -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cogs me-2"></i>
+                        Account Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <button type="button" class="btn btn-outline-info" onclick="exportData()">
+                                    <i class="fas fa-download me-2"></i>
+                                    Export My Data
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-grid">
+                                <button type="button" class="btn btn-outline-warning" onclick="clearHistory()">
+                                    <i class="fas fa-trash-alt me-2"></i>
+                                    Clear History
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation Modals -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Action</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmAction">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const newPassword = document.getElementById('new_password');
+    const currentPassword = document.getElementById('current_password');
+    const passwordStrength = document.getElementById('passwordStrength');
+    const passwordStrengthText = document.getElementById('passwordStrengthText');
+    const strengthContainer = document.querySelector('.password-strength');
+    
+    // Password strength checker
+    newPassword.addEventListener('input', function() {
+        const value = this.value;
+        
+        if (value.length === 0) {
+            strengthContainer.style.display = 'none';
+            return;
+        }
+        
+        strengthContainer.style.display = 'block';
+        
+        let strength = 0;
+        let strengthText = '';
+        let strengthClass = '';
+        
+        if (value.length >= 8) strength += 20;
+        if (/[a-z]/.test(value)) strength += 20;
+        if (/[A-Z]/.test(value)) strength += 20;
+        if (/[0-9]/.test(value)) strength += 20;
+        if (/[^A-Za-z0-9]/.test(value)) strength += 20;
+        
+        if (strength < 40) {
+            strengthText = 'Weak';
+            strengthClass = 'bg-danger';
+        } else if (strength < 80) {
+            strengthText = 'Medium';
+            strengthClass = 'bg-warning';
+        } else {
+            strengthText = 'Strong';
+            strengthClass = 'bg-success';
+        }
+        
+        passwordStrength.style.width = strength + '%';
+        passwordStrength.className = 'progress-bar ' + strengthClass;
+        passwordStrengthText.textContent = strengthText;
+    });
+    
+    // Form validation
+    document.getElementById('profileForm').addEventListener('submit', function(e) {
+        const newPasswordValue = newPassword.value;
+        const currentPasswordValue = currentPassword.value;
+        
+        if (newPasswordValue && !currentPasswordValue) {
+            e.preventDefault();
+            alert('Please enter your current password to change it.');
+            currentPassword.focus();
+        }
+    });
+});
+
+function exportData() {
+    const modal = new bootstrap.Modal(document.getElementById('confirmModal'));
+    document.getElementById('confirmMessage').textContent = 
+        'This will download all your account data including transaction history, validations, and alerts. Continue?';
+    
+    document.getElementById('confirmAction').onclick = function() {
+        // In a real application, this would trigger a data export
+        alert('Data export feature would be implemented here.');
+        modal.hide();
+    };
+    
+    modal.show();
+}
+
+function clearHistory() {
+    const modal = new bootstrap.Modal(document.getElementById('confirmModal'));
+    document.getElementById('confirmMessage').textContent = 
+        'This will permanently delete all your transaction history and validation records. This action cannot be undone. Continue?';
+    
+    document.getElementById('confirmAction').onclick = function() {
+        // In a real application, this would clear user history
+        alert('History clearing feature would be implemented here.');
+        modal.hide();
+    };
+    
+    modal.show();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,467 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction History - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2">
+                        <i class="fas fa-history me-3 text-info"></i>
+                        Transaction History
+                    </h1>
+                    <p class="text-muted">
+                        Complete history of your fraud detection activities and analyses
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary btn-sm" onclick="exportHistory()">
+                        <i class="fas fa-download me-1"></i>Export
+                    </button>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" 
+                                data-bs-toggle="dropdown">
+                            <i class="fas fa-filter me-1"></i>Filter
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="?filter=all">All Records</a></li>
+                            <li><a class="dropdown-item" href="?filter=fraud">Fraud Only</a></li>
+                            <li><a class="dropdown-item" href="?filter=legitimate">Legitimate Only</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="?filter=today">Today</a></li>
+                            <li><a class="dropdown-item" href="?filter=week">This Week</a></li>
+                            <li><a class="dropdown-item" href="?filter=month">This Month</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-list-alt fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ transactions.total }}</h4>
+                    <small>Total Records</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ transactions.items | selectattr('is_fraud') | list | length }}</h4>
+                    <small>Fraud Detected</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <h4 class="mb-0">{{ transactions.items | rejectattr('is_fraud') | list | length }}</h4>
+                    <small>Legitimate</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <i class="fas fa-percentage fa-2x mb-2"></i>
+                    <h4 class="mb-0">
+                        {% set fraud_count = transactions.items | selectattr('is_fraud') | list | length %}
+                        {% if transactions.total > 0 %}
+                            {{ ((fraud_count / transactions.total) * 100) | round(1) }}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </h4>
+                    <small>Fraud Rate</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="search" class="form-label">Search</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" class="form-control" id="search" name="search" 
+                                       placeholder="Search by UPI ID, amount, etc."
+                                       value="{{ request.args.get('search', '') }}">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="status_filter" class="form-label">Status</label>
+                            <select class="form-select" id="status_filter" name="status">
+                                <option value="">All Statuses</option>
+                                <option value="fraud" {{ 'selected' if request.args.get('status') == 'fraud' }}>Fraud</option>
+                                <option value="legitimate" {{ 'selected' if request.args.get('status') == 'legitimate' }}>Legitimate</option>
+                                <option value="pending" {{ 'selected' if request.args.get('status') == 'pending' }}>Pending</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="date_range" class="form-label">Date Range</label>
+                            <select class="form-select" id="date_range" name="date_range">
+                                <option value="">All Time</option>
+                                <option value="today" {{ 'selected' if request.args.get('date_range') == 'today' }}>Today</option>
+                                <option value="week" {{ 'selected' if request.args.get('date_range') == 'week' }}>This Week</option>
+                                <option value="month" {{ 'selected' if request.args.get('date_range') == 'month' }}>This Month</option>
+                                <option value="quarter" {{ 'selected' if request.args.get('date_range') == 'quarter' }}>This Quarter</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-filter me-1"></i>Apply
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction Table -->
+    {% if transactions.items %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>
+                        Transaction Records
+                    </h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <small class="text-muted">
+                            Showing {{ transactions.items | length }} of {{ transactions.total }} records
+                        </small>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Amount</th>
+                                    <th>From / To</th>
+                                    <th>Status</th>
+                                    <th>Fraud Score</th>
+                                    <th>Timestamp</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in transactions.items %}
+                                <tr class="{{ 'table-danger' if transaction.is_fraud else 'table-success' if transaction.status == 'approved' else '' }}">
+                                    <td>
+                                        <code class="small">{{ transaction.transaction_id[:12] }}...</code>
+                                        <button class="btn btn-sm btn-link p-0 ms-1" 
+                                                onclick="copyToClipboard('{{ transaction.transaction_id }}')"
+                                                title="Copy full ID">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-{{ 'danger' if transaction.amount > 10000 else 'success' }}">
+                                            ₹{{ "%.2f"|format(transaction.amount) }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="small">
+                                            <div><strong>From:</strong> <code>{{ transaction.sender_upi }}</code></div>
+                                            <div><strong>To:</strong> <code>{{ transaction.receiver_upi }}</code></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if transaction.is_fraud %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-exclamation-triangle me-1"></i>Fraud
+                                            </span>
+                                        {% elif transaction.status == 'approved' %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check-circle me-1"></i>Approved
+                                            </span>
+                                        {% elif transaction.status == 'rejected' %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-times-circle me-1"></i>Rejected
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning">
+                                                <i class="fas fa-clock me-1"></i>Pending
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress me-2" style="width: 60px; height: 8px;">
+                                                <div class="progress-bar bg-{{ 'danger' if transaction.fraud_score > 0.7 else 'warning' if transaction.fraud_score > 0.3 else 'success' }}" 
+                                                     style="width: {{ (transaction.fraud_score * 100)|round }}%">
+                                                </div>
+                                            </div>
+                                            <small class="text-muted">{{ (transaction.fraud_score * 100)|round }}%</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="small">
+                                            <div>{{ transaction.timestamp.strftime('%Y-%m-%d') }}</div>
+                                            <div class="text-muted">{{ transaction.timestamp.strftime('%H:%M:%S') }}</div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-primary" 
+                                                    onclick="viewDetails({{ transaction.id }})" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            {% if transaction.fraud_reasons %}
+                                            <button type="button" class="btn btn-outline-info" 
+                                                    onclick="viewReasons({{ transaction.id }})" title="View Fraud Reasons">
+                                                <i class="fas fa-info-circle"></i>
+                                            </button>
+                                            {% endif %}
+                                            <button type="button" class="btn btn-outline-secondary" 
+                                                    onclick="reanalyze({{ transaction.id }})" title="Re-analyze">
+                                                <i class="fas fa-redo"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if transactions.pages > 1 %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <nav aria-label="Transaction pagination">
+                <ul class="pagination justify-content-center">
+                    {% if transactions.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('transaction_history', page=transactions.prev_num, **request.args) }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% for page_num in transactions.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num != transactions.page %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('transaction_history', page=page_num, **request.args) }}">
+                                        {{ page_num }}
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">…</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if transactions.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('transaction_history', page=transactions.next_num, **request.args) }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-inbox fa-4x text-muted mb-4"></i>
+                    <h4 class="text-muted">No transactions found</h4>
+                    <p class="text-muted">
+                        {% if request.args.get('search') or request.args.get('status') or request.args.get('date_range') %}
+                            No transactions match your current filters. Try adjusting your search criteria.
+                        {% else %}
+                            You haven't performed any fraud detection analyses yet.
+                        {% endif %}
+                    </p>
+                    <div class="mt-4">
+                        {% if request.args.get('search') or request.args.get('status') or request.args.get('date_range') %}
+                            <a href="{{ url_for('transaction_history') }}" class="btn btn-primary">
+                                <i class="fas fa-times me-2"></i>Clear Filters
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('upi_validation') }}" class="btn btn-primary me-2">
+                                <i class="fas fa-user-check me-2"></i>Validate UPI
+                            </a>
+                            <a href="{{ url_for('screenshot_validation') }}" class="btn btn-success">
+                                <i class="fas fa-image me-2"></i>Analyze Screenshot
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Transaction Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Transaction Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalContent">
+                <!-- Content will be loaded dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        // Show a toast or alert
+        const toast = document.createElement('div');
+        toast.className = 'alert alert-success alert-dismissible fade show position-fixed';
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+        toast.innerHTML = `
+            <i class="fas fa-check me-2"></i>Transaction ID copied!
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    });
+}
+
+function viewDetails(transactionId) {
+    // In a real application, this would fetch details via AJAX
+    const modalContent = document.getElementById('modalContent');
+    modalContent.innerHTML = `
+        <div class="text-center">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p class="mt-2">Loading transaction details...</p>
+        </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('detailsModal'));
+    modal.show();
+    
+    // Simulate loading
+    setTimeout(() => {
+        modalContent.innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Transaction Information</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>ID:</strong> <code>TXN${transactionId.toString().padStart(8, '0')}</code></li>
+                        <li><strong>Type:</strong> UPI Transfer</li>
+                        <li><strong>Method:</strong> Mobile App</li>
+                        <li><strong>Reference:</strong> REF${Math.random().toString(36).substr(2, 9).toUpperCase()}</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Fraud Analysis</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>ML Score:</strong> <span class="badge bg-warning">0.3</span></li>
+                        <li><strong>Risk Level:</strong> <span class="badge bg-success">Low</span></li>
+                        <li><strong>Validation:</strong> <span class="badge bg-success">Passed</span></li>
+                        <li><strong>Source:</strong> Automated</li>
+                    </ul>
+                </div>
+            </div>
+            <hr>
+            <h6>Analysis History</h6>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <span class="badge bg-primary">Step 1</span>
+                    Format validation - Passed
+                </div>
+                <div class="timeline-item">
+                    <span class="badge bg-primary">Step 2</span>
+                    Domain verification - Passed
+                </div>
+                <div class="timeline-item">
+                    <span class="badge bg-primary">Step 3</span>
+                    ML fraud detection - Low risk
+                </div>
+            </div>
+        `;
+    }, 1000);
+}
+
+function viewReasons(transactionId) {
+    alert(`Fraud reasons for transaction ${transactionId} would be displayed here.`);
+}
+
+function reanalyze(transactionId) {
+    if (confirm('This will re-run the fraud analysis on this transaction. Continue?')) {
+        alert(`Re-analyzing transaction ${transactionId}...`);
+    }
+}
+
+function exportHistory() {
+    const currentParams = new URLSearchParams(window.location.search);
+    const exportUrl = `/api/export-history?${currentParams.toString()}`;
+    
+    // Create download link
+    const link = document.createElement('a');
+    link.href = exportUrl;
+    link.download = `transaction_history_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Auto-submit form on filter change
+document.addEventListener('DOMContentLoaded', function() {
+    const filters = document.querySelectorAll('#status_filter, #date_range');
+    filters.forEach(filter => {
+        filter.addEventListener('change', function() {
+            this.form.submit();
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Register - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center min-vh-100 align-items-center py-5">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-lg">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-user-plus fa-3x text-success mb-3"></i>
+                        <h2 class="card-title">Create Account</h2>
+                        <p class="text-muted">Join our fraud detection platform</p>
+                    </div>
+                    
+                    <form method="POST" id="registerForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="first_name" class="form-label">
+                                    <i class="fas fa-user me-2"></i>First Name
+                                </label>
+                                <input type="text" class="form-control" id="first_name" 
+                                       name="first_name" autocomplete="given-name">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="last_name" class="form-label">
+                                    <i class="fas fa-user me-2"></i>Last Name
+                                </label>
+                                <input type="text" class="form-control" id="last_name" 
+                                       name="last_name" autocomplete="family-name">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="username" class="form-label">
+                                <i class="fas fa-at me-2"></i>Username <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="username" 
+                                   name="username" required autocomplete="username">
+                            <div class="form-text">Choose a unique username for your account</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="email" class="form-label">
+                                <i class="fas fa-envelope me-2"></i>Email Address <span class="text-danger">*</span>
+                            </label>
+                            <input type="email" class="form-control" id="email" 
+                                   name="email" required autocomplete="email">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">
+                                <i class="fas fa-phone me-2"></i>Phone Number
+                            </label>
+                            <input type="tel" class="form-control" id="phone" 
+                                   name="phone" autocomplete="tel">
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="password" class="form-label">
+                                <i class="fas fa-lock me-2"></i>Password <span class="text-danger">*</span>
+                            </label>
+                            <input type="password" class="form-control" id="password" 
+                                   name="password" required autocomplete="new-password">
+                            <div class="form-text">
+                                Password should be at least 8 characters long
+                            </div>
+                            <!-- Password strength indicator -->
+                            <div class="password-strength mt-2">
+                                <div class="progress" style="height: 5px;">
+                                    <div class="progress-bar" id="passwordStrength" 
+                                         role="progressbar" style="width: 0%"></div>
+                                </div>
+                                <small class="text-muted" id="passwordStrengthText"></small>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="confirm_password" class="form-label">
+                                <i class="fas fa-lock me-2"></i>Confirm Password <span class="text-danger">*</span>
+                            </label>
+                            <input type="password" class="form-control" id="confirm_password" 
+                                   name="confirm_password" required autocomplete="new-password">
+                            <div class="invalid-feedback" id="passwordMismatch">
+                                Passwords do not match
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="terms" required>
+                                <label class="form-check-label" for="terms">
+                                    I agree to the <a href="#" class="text-decoration-none">Terms of Service</a> 
+                                    and <a href="#" class="text-decoration-none">Privacy Policy</a>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid mb-4">
+                            <button type="submit" class="btn btn-success" id="submitBtn">
+                                <i class="fas fa-user-plus me-2"></i>Create Account
+                            </button>
+                        </div>
+                        
+                        <div class="text-center">
+                            <p class="text-muted">
+                                Already have an account? 
+                                <a href="{{ url_for('login') }}" class="text-decoration-none">
+                                    Sign in here
+                                </a>
+                            </p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Features Preview -->
+            <div class="row mt-4">
+                <div class="col-md-4 text-center">
+                    <i class="fas fa-shield-alt fa-2x text-primary mb-2"></i>
+                    <h6>Secure Authentication</h6>
+                    <p class="text-muted small">Your data is encrypted and protected</p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+                    <h6>Real-time Analytics</h6>
+                    <p class="text-muted small">Monitor fraud patterns instantly</p>
+                </div>
+                <div class="col-md-4 text-center">
+                    <i class="fas fa-mobile-alt fa-2x text-info mb-2"></i>
+                    <h6>Mobile Friendly</h6>
+                    <p class="text-muted small">Access from any device</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirm_password');
+    const passwordStrength = document.getElementById('passwordStrength');
+    const passwordStrengthText = document.getElementById('passwordStrengthText');
+    const form = document.getElementById('registerForm');
+    
+    // Password strength checker
+    password.addEventListener('input', function() {
+        const value = this.value;
+        let strength = 0;
+        let strengthText = '';
+        let strengthClass = '';
+        
+        if (value.length >= 8) strength += 20;
+        if (/[a-z]/.test(value)) strength += 20;
+        if (/[A-Z]/.test(value)) strength += 20;
+        if (/[0-9]/.test(value)) strength += 20;
+        if (/[^A-Za-z0-9]/.test(value)) strength += 20;
+        
+        if (strength < 40) {
+            strengthText = 'Weak';
+            strengthClass = 'bg-danger';
+        } else if (strength < 80) {
+            strengthText = 'Medium';
+            strengthClass = 'bg-warning';
+        } else {
+            strengthText = 'Strong';
+            strengthClass = 'bg-success';
+        }
+        
+        passwordStrength.style.width = strength + '%';
+        passwordStrength.className = 'progress-bar ' + strengthClass;
+        passwordStrengthText.textContent = strengthText;
+    });
+    
+    // Password confirmation checker
+    function checkPasswordMatch() {
+        if (confirmPassword.value && password.value !== confirmPassword.value) {
+            confirmPassword.classList.add('is-invalid');
+            return false;
+        } else {
+            confirmPassword.classList.remove('is-invalid');
+            return true;
+        }
+    }
+    
+    confirmPassword.addEventListener('input', checkPasswordMatch);
+    password.addEventListener('input', checkPasswordMatch);
+    
+    // Form validation
+    form.addEventListener('submit', function(e) {
+        if (!checkPasswordMatch()) {
+            e.preventDefault();
+            confirmPassword.focus();
+        }
+    });
+    
+    // Input focus effects
+    const inputs = form.querySelectorAll('input');
+    inputs.forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.querySelector('label').style.color = 'var(--bs-primary)';
+        });
+        
+        input.addEventListener('blur', function() {
+            this.parentElement.querySelector('label').style.color = '';
+        });
+    });
+});
+</script>
+{% endblock %}

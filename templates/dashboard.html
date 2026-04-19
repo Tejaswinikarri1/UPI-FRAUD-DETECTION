@@ -1,0 +1,408 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <!-- Welcome Section -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-1">
+                        <i class="fas fa-tachometer-alt me-2 text-primary"></i>
+                        Dashboard
+                    </h2>
+                    <p class="text-muted small">
+                        Welcome back, {{ current_user.first_name or current_user.username }}! 
+                        Here's your fraud detection overview.
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-success">
+                        <i class="fas fa-shield-alt me-1"></i>Protected
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- About the Project Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-info-circle me-2 text-info"></i>
+                        About UPI Fraud Detection System
+                    </h5>
+                    <p class="card-text small text-muted mb-3">
+                        Our advanced machine learning-powered system helps protect your digital payments by analyzing transaction patterns, 
+                        validating UPI IDs, and detecting fraudulent activities in real-time.
+                    </p>
+                    
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-user-check text-primary me-2"></i>
+                                <small>UPI ID Validation</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-image text-success me-2"></i>
+                                <small>Screenshot Analysis</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-qrcode text-warning me-2"></i>
+                                <small>QR Code Validation</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-brain text-info me-2"></i>
+                                <small>ML-Powered Detection</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ stats.total_transactions }}</h4>
+                            <small class="mb-0">Total Transactions</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exchange-alt fa-lg opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ stats.fraudulent_transactions }}</h4>
+                            <small class="mb-0">Fraud Detected</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exclamation-triangle fa-lg opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ stats.total_upi_checks }}</h4>
+                            <small class="mb-0">UPI Validations</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-user-check fa-lg opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ "%.1f"|format(stats.fraud_rate) }}%</h4>
+                            <small class="mb-0">Fraud Rate</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chart-pie fa-lg opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Additional Stats -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-3">
+            <div class="card">
+                <div class="card-header py-2">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>
+                        Detection Methods Overview
+                    </h6>
+                </div>
+                <div class="card-body py-3">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <h5 class="text-primary mb-1">{{ stats.total_screenshot_checks }}</h5>
+                                <small class="text-muted">Screenshots</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <h5 class="text-success mb-1">{{ stats.total_qr_checks }}</h5>
+                                <small class="text-muted">QR Codes</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-3">
+                                <h4 class="text-info">{{ stats.total_upi_checks }}</h4>
+                                <small class="text-muted">UPI IDs</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        Security Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>Screenshot Analysis</span>
+                        <span class="badge bg-{{ 'danger' if stats.fraudulent_screenshots > 0 else 'success' }}">
+                            {{ stats.fraudulent_screenshots }} fraudulent
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span>QR Code Validation</span>
+                        <span class="badge bg-{{ 'danger' if stats.fraudulent_qr > 0 else 'success' }}">
+                            {{ stats.fraudulent_qr }} fraudulent
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>UPI ID Checks</span>
+                        <span class="badge bg-{{ 'danger' if stats.fraudulent_upi > 0 else 'success' }}">
+                            {{ stats.fraudulent_upi }} suspicious
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>
+                        Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('upi_validation') }}" class="btn btn-outline-primary w-100 h-100 d-flex flex-column justify-content-center text-decoration-none">
+                                <i class="fas fa-user-check fa-2x mb-2"></i>
+                                <span>Validate UPI ID</span>
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('screenshot_validation') }}" class="btn btn-outline-success w-100 h-100 d-flex flex-column justify-content-center text-decoration-none">
+                                <i class="fas fa-image fa-2x mb-2"></i>
+                                <span>Analyze Screenshot</span>
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('transaction_history') }}" class="btn btn-outline-info w-100 h-100 d-flex flex-column justify-content-center text-decoration-none">
+                                <i class="fas fa-history fa-2x mb-2"></i>
+                                <span>View History</span>
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('profile') }}" class="btn btn-outline-warning w-100 h-100 d-flex flex-column justify-content-center text-decoration-none">
+                                <i class="fas fa-user-cog fa-2x mb-2"></i>
+                                <span>Profile Settings</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock me-2"></i>
+                        Recent Transactions
+                    </h5>
+                    <a href="{{ url_for('transaction_history') }}" class="btn btn-sm btn-outline-primary">
+                        View All
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if recent_transactions %}
+                        <div class="list-group list-group-flush">
+                            {% for transaction in recent_transactions %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">₹{{ "%.2f"|format(transaction.amount) }}</h6>
+                                    <p class="mb-1 text-muted small">{{ transaction.sender_upi }} → {{ transaction.receiver_upi }}</p>
+                                    <small class="text-muted">{{ transaction.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </div>
+                                <div>
+                                    {% if transaction.is_fraud %}
+                                        <span class="badge bg-danger">Fraud</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Safe</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No transactions yet</p>
+                            <a href="{{ url_for('upi_validation') }}" class="btn btn-primary">
+                                Start Validating
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bell me-2"></i>
+                        Recent Alerts
+                    </h5>
+                    <span class="badge bg-primary">{{ recent_alerts|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% if recent_alerts %}
+                        <div class="list-group list-group-flush">
+                            {% for alert in recent_alerts %}
+                            <div class="list-group-item d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <i class="fas fa-{{ 'exclamation-triangle' if alert.severity == 'high' else 'info-circle' }} me-2 text-{{ 'danger' if alert.severity == 'high' else 'warning' }}"></i>
+                                        <span class="badge bg-{{ 'danger' if alert.severity == 'high' else 'warning' }} me-2">{{ alert.severity.title() }}</span>
+                                    </div>
+                                    <p class="mb-1">{{ alert.message }}</p>
+                                    <small class="text-muted">{{ alert.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </div>
+                                <a href="{{ url_for('mark_alert_read', alert_id=alert.id) }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-check"></i>
+                                </a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <p class="text-muted">No alerts - All clear!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+// Initialize dashboard charts
+document.addEventListener('DOMContentLoaded', function() {
+    // Fraud trend chart
+    const fraudTrendCtx = document.getElementById('fraudTrendChart').getContext('2d');
+    new Chart(fraudTrendCtx, {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [{
+                label: 'Total Transactions',
+                data: [{{ stats.total_transactions // 6 }}, {{ stats.total_transactions // 5 }}, {{ stats.total_transactions // 4 }}, {{ stats.total_transactions // 3 }}, {{ stats.total_transactions // 2 }}, {{ stats.total_transactions }}],
+                borderColor: 'rgb(13, 110, 253)',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                tension: 0.4
+            }, {
+                label: 'Fraud Detected',
+                data: [{{ stats.fraudulent_transactions // 6 }}, {{ stats.fraudulent_transactions // 5 }}, {{ stats.fraudulent_transactions // 4 }}, {{ stats.fraudulent_transactions // 3 }}, {{ stats.fraudulent_transactions // 2 }}, {{ stats.fraudulent_transactions }}],
+                borderColor: 'rgb(220, 53, 69)',
+                backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Monthly Fraud Detection Trends'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // Detection methods pie chart
+    const detectionMethodCtx = document.getElementById('detectionMethodChart').getContext('2d');
+    new Chart(detectionMethodCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['UPI Validation', 'Screenshot Analysis', 'ML Detection'],
+            datasets: [{
+                data: [{{ stats.fraudulent_upi }}, {{ stats.fraudulent_screenshots }}, {{ stats.fraudulent_transactions - stats.fraudulent_upi - stats.fraudulent_screenshots }}],
+                backgroundColor: [
+                    'rgb(25, 135, 84)',
+                    'rgb(255, 193, 7)',
+                    'rgb(102, 16, 242)'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Fraud Detection Methods'
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

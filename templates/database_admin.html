@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}Database Administration - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2">
+                        <i class="fas fa-database me-3 text-info"></i>
+                        Database Administration
+                    </h1>
+                    <p class="text-muted">
+                        PostgreSQL database management and analytics
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-info fs-6">
+                        <i class="fas fa-server me-1"></i>PostgreSQL
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Database Information -->
+    <div class="row mb-4">
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Database Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if db_info and 'error' not in db_info %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <strong>Database Name:</strong>
+                                <span class="text-muted">{{ db_info.database_name }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Database Size:</strong>
+                                <span class="text-success">{{ db_info.size }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Total Records:</strong>
+                                <span class="text-primary">{{ db_info.total_records }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <strong>PostgreSQL Version:</strong>
+                                <small class="text-muted d-block">{{ db_info.version.split(',')[0] }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-danger" role="alert">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error loading database information: {{ db_info.error if db_info else 'Unknown error' }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tools me-2"></i>
+                        Database Operations
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('optimize_database') }}" class="mb-3">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="fas fa-rocket me-2"></i>
+                            Optimize Database
+                        </button>
+                        <small class="text-muted d-block mt-1">Create indexes for better performance</small>
+                    </form>
+                    
+                    <form method="POST" action="{{ url_for('cleanup_database') }}" class="mb-3">
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="number" name="days" class="form-control" value="30" min="1" max="365">
+                            <span class="input-group-text">days</span>
+                        </div>
+                        <button type="submit" class="btn btn-warning btn-sm w-100">
+                            <i class="fas fa-broom me-2"></i>
+                            Cleanup Old Data
+                        </button>
+                        <small class="text-muted d-block mt-1">Remove old unverified users and expired tokens</small>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Statistics -->
+    {% if db_info and db_info.table_statistics %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>
+                        Table Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for table_name, count in db_info.table_statistics.items() %}
+                        <div class="col-md-4 col-lg-3 mb-3">
+                            <div class="border rounded p-3 text-center">
+                                <h4 class="text-primary">{{ count }}</h4>
+                                <small class="text-muted">{{ table_name.replace('_', ' ').title() }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- User Analytics -->
+    {% if analytics and 'error' not in analytics %}
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>
+                        User Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if analytics.user_stats %}
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="border rounded p-3">
+                                <h4 class="text-primary">{{ analytics.user_stats.total_users }}</h4>
+                                <small class="text-muted">Total Users</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="border rounded p-3">
+                                <h4 class="text-success">{{ analytics.user_stats.verified_users }}</h4>
+                                <small class="text-muted">Verified Users</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-3">
+                                <h4 class="text-info">{{ "%.1f"|format(analytics.user_stats.verification_rate) }}%</h4>
+                                <small class="text-muted">Verification Rate</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-3">
+                                <h4 class="text-warning">{{ analytics.user_stats.recent_registrations }}</h4>
+                                <small class="text-muted">Recent (7 days)</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        Fraud Detection Statistics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if analytics.fraud_stats %}
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="border rounded p-3">
+                                <h4 class="text-primary">{{ analytics.fraud_stats.total_validations }}</h4>
+                                <small class="text-muted">Total Validations</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="border rounded p-3">
+                                <h4 class="text-danger">{{ analytics.fraud_stats.fraud_detected }}</h4>
+                                <small class="text-muted">Fraud Detected</small>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="border rounded p-3">
+                                <h4 class="text-warning">{{ "%.2f"|format(analytics.fraud_stats.fraud_rate) }}%</h4>
+                                <small class="text-muted">Fraud Detection Rate</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-download me-2"></i>
+                        Data Export
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Export user data for backup or analysis purposes.</p>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('backup_user_data', user_id=current_user.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-download me-2"></i>
+                            Download My Data
+                        </a>
+                        <button type="button" class="btn btn-outline-info btn-sm" onclick="generateSystemReport()">
+                            <i class="fas fa-chart-line me-2"></i>
+                            Generate System Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function generateSystemReport() {
+    alert('System report generation feature coming soon!');
+}
+</script>
+{% endblock %}

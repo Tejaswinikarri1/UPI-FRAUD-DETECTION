@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}UPI Validation - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2">
+                        <i class="fas fa-user-check me-3 text-success"></i>
+                        UPI ID Validation
+                    </h1>
+                    <p class="text-muted">
+                        Verify UPI IDs against known domains and detect suspicious patterns
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-info fs-6">
+                        <i class="fas fa-shield-alt me-1"></i>Real-time Validation
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Validation Form -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-search me-2"></i>
+                        Validate UPI ID
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="upiValidationForm">
+                        <div class="mb-4">
+                            <label for="upi_id" class="form-label">
+                                <i class="fas fa-at me-2"></i>
+                                Enter UPI ID to validate
+                            </label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="upi_id" name="upi_id" 
+                                       placeholder="example@ybl" required 
+                                       value="{% if upi_id %}{{ upi_id }}{% endif %}">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-check-circle me-2"></i>Validate
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Examples: user@ybl, merchant@oksbi, customer@okaxis
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Known Domains Info -->
+                    <div class="accordion mb-4" id="domainAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#knownDomains">
+                                    <i class="fas fa-list me-2"></i>
+                                    View Known UPI Domains
+                                </button>
+                            </h2>
+                            <div id="knownDomains" class="accordion-collapse collapse" 
+                                 data-bs-parent="#domainAccordion">
+                                <div class="accordion-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6 class="text-primary">Payment Apps</h6>
+                                            <ul class="list-unstyled">
+                                                <li><span class="badge bg-success me-2">@ybl</span>PhonePe</li>
+                                                <li><span class="badge bg-success me-2">@paytm</span>Paytm</li>
+                                                <li><span class="badge bg-success me-2">@gpay</span>Google Pay</li>
+                                                <li><span class="badge bg-success me-2">@amazon</span>Amazon Pay</li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6 class="text-primary">Bank Domains</h6>
+                                            <ul class="list-unstyled">
+                                                <li><span class="badge bg-info me-2">@oksbi</span>State Bank of India</li>
+                                                <li><span class="badge bg-info me-2">@okaxis</span>Axis Bank</li>
+                                                <li><span class="badge bg-info me-2">@okicici</span>ICICI Bank</li>
+                                                <li><span class="badge bg-info me-2">@okhdfc</span>HDFC Bank</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Validation Result -->
+    {% if validation_result %}
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clipboard-check me-2"></i>
+                        Validation Result
+                    </h5>
+                    <div>
+                        {% if validation_result.is_suspicious %}
+                            <span class="badge bg-danger fs-6">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Suspicious
+                            </span>
+                        {% elif validation_result.is_valid_format and validation_result.is_known_domain %}
+                            <span class="badge bg-success fs-6">
+                                <i class="fas fa-check-circle me-1"></i>Valid
+                            </span>
+                        {% else %}
+                            <span class="badge bg-warning fs-6">
+                                <i class="fas fa-question-circle me-1"></i>Unknown
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">Validation Details</h6>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Format Valid
+                                    {% if validation_result.is_valid_format %}
+                                        <span class="badge bg-success"><i class="fas fa-check"></i></span>
+                                    {% else %}
+                                        <span class="badge bg-danger"><i class="fas fa-times"></i></span>
+                                    {% endif %}
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Known Domain
+                                    {% if validation_result.is_known_domain %}
+                                        <span class="badge bg-success"><i class="fas fa-check"></i></span>
+                                    {% else %}
+                                        <span class="badge bg-warning"><i class="fas fa-question"></i></span>
+                                    {% endif %}
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    Suspicious Pattern
+                                    {% if validation_result.is_suspicious %}
+                                        <span class="badge bg-danger"><i class="fas fa-exclamation-triangle"></i></span>
+                                    {% else %}
+                                        <span class="badge bg-success"><i class="fas fa-check"></i></span>
+                                    {% endif %}
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">UPI Details</h6>
+                            <div class="mb-3">
+                                <strong>Username:</strong> 
+                                <span class="badge bg-secondary">{{ validation_result.username or 'N/A' }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Domain:</strong> 
+                                <span class="badge bg-info">{{ validation_result.domain or 'N/A' }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Confidence:</strong>
+                                <div class="progress mt-1" style="height: 10px;">
+                                    <div class="progress-bar bg-{{ 'danger' if validation_result.confidence < 0.5 else 'warning' if validation_result.confidence < 0.8 else 'success' }}" 
+                                         style="width: {{ (validation_result.confidence * 100)|round }}%">
+                                        {{ (validation_result.confidence * 100)|round }}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Message -->
+                    <div class="alert alert-{{ 'danger' if validation_result.is_suspicious else 'success' if validation_result.is_known_domain else 'warning' }}" role="alert">
+                        <i class="fas fa-{{ 'exclamation-triangle' if validation_result.is_suspicious else 'check-circle' if validation_result.is_known_domain else 'info-circle' }} me-2"></i>
+                        <strong>Analysis:</strong> {{ validation_result.message }}
+                    </div>
+
+                    <!-- Domain Information -->
+                    {% if validation_result.domain_info %}
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="fas fa-building me-2"></i>
+                                Domain Information
+                            </h6>
+                            <p class="card-text">
+                                <strong>Bank/Provider:</strong> {{ validation_result.domain_info.bank_name }}<br>
+                                <strong>Domain:</strong> @{{ validation_result.domain_info.domain }}
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Actions -->
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="button" class="btn btn-outline-primary" onclick="validateAnother()">
+                            <i class="fas fa-plus me-2"></i>Validate Another
+                        </button>
+                        <button type="button" class="btn btn-outline-info" onclick="shareResult()">
+                            <i class="fas fa-share me-2"></i>Share Result
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Validations -->
+    {% if recent_validations %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>
+                        Recent Validations
+                    </h5>
+                    <span class="badge bg-primary">{{ recent_validations|length }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>UPI ID</th>
+                                    <th>Domain</th>
+                                    <th>Status</th>
+                                    <th>Timestamp</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for validation in recent_validations %}
+                                <tr>
+                                    <td>
+                                        <code>{{ validation.upi_id }}</code>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ validation.domain or 'N/A' }}</span>
+                                    </td>
+                                    <td>
+                                        {% if validation.is_suspicious %}
+                                            <span class="badge bg-danger">Suspicious</span>
+                                        {% elif validation.is_valid_format and validation.is_known_domain %}
+                                            <span class="badge bg-success">Valid</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">Unknown</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ validation.timestamp.strftime('%Y-%m-%d %H:%M') }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                onclick="revalidate('{{ validation.upi_id }}')">
+                                            <i class="fas fa-redo me-1"></i>Re-validate
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No validations yet</h5>
+                    <p class="text-muted">Start by validating your first UPI ID above</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function validateAnother() {
+    document.getElementById('upi_id').value = '';
+    document.getElementById('upi_id').focus();
+}
+
+function shareResult() {
+    const upiId = '{{ upi_id if upi_id else "" }}';
+    const status = '{{ "Suspicious" if validation_result and validation_result.is_suspicious else "Valid" if validation_result and validation_result.is_known_domain else "Unknown" }}';
+    
+    if (navigator.share) {
+        navigator.share({
+            title: 'UPI Validation Result',
+            text: `UPI ID ${upiId} is ${status}`,
+            url: window.location.href
+        });
+    } else {
+        navigator.clipboard.writeText(`UPI ID ${upiId} is ${status} - Validated on ${window.location.href}`);
+        alert('Result copied to clipboard!');
+    }
+}
+
+function revalidate(upiId) {
+    document.getElementById('upi_id').value = upiId;
+    document.getElementById('upiValidationForm').submit();
+}
+
+// Real-time validation feedback
+document.addEventListener('DOMContentLoaded', function() {
+    const upiInput = document.getElementById('upi_id');
+    
+    upiInput.addEventListener('input', function() {
+        const value = this.value.trim();
+        const regex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/;
+        
+        if (value.length > 0) {
+            if (regex.test(value)) {
+                this.classList.remove('is-invalid');
+                this.classList.add('is-valid');
+            } else {
+                this.classList.remove('is-valid');
+                this.classList.add('is-invalid');
+            }
+        } else {
+            this.classList.remove('is-valid', 'is-invalid');
+        }
+    });
+});
+</script>
+{% endblock %}

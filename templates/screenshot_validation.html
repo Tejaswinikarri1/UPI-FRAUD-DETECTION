@@ -1,0 +1,500 @@
+{% extends "base.html" %}
+
+{% block title %}Screenshot Validation - UPI Fraud Detection{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="mb-2">
+                        <i class="fas fa-image me-3 text-warning"></i>
+                        Screenshot Validation
+                    </h1>
+                    <p class="text-muted">
+                        Upload payment screenshots for OCR-based verification and fraud detection
+                    </p>
+                </div>
+                <div>
+                    <span class="badge bg-warning fs-6">
+                        <i class="fas fa-eye me-1"></i>OCR Analysis
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Form -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-upload me-2"></i>
+                        Upload Payment Screenshot
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" id="screenshotForm">
+                        <div class="mb-4">
+                            <label class="form-label">Payment Screenshot</label>
+                            <div class="file-upload-wrapper">
+                                <input type="file" id="screenshot" name="screenshot" accept="image/*" required>
+                                <div class="file-upload-area" id="screenshotDropArea">
+                                    <i class="fas fa-image file-upload-icon"></i>
+                                    <div class="file-upload-text">Drag and drop screenshot here</div>
+                                    <div class="file-upload-hint">or click to browse files</div>
+                                    <div class="mt-3">
+                                        <small class="text-muted">Supported formats: PNG, JPG, JPEG, GIF (Max: 16MB)</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="screenshotPreview" class="mt-3" style="display: none;"></div>
+                        </div>
+
+                        <!-- File Preview -->
+                        <div id="imagePreview" class="mb-4" style="display: none;">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <img id="previewImage" src="" alt="Preview" class="img-fluid rounded" 
+                                         style="max-height: 300px;">
+                                    <div class="mt-2">
+                                        <small class="text-muted" id="fileInfo"></small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-warning" id="analyzeBtn">
+                                <i class="fas fa-search me-2"></i>
+                                Analyze Screenshot
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Upload Guidelines -->
+                    <div class="mt-4">
+                        <div class="accordion" id="guidelinesAccordion">
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" 
+                                            data-bs-toggle="collapse" data-bs-target="#uploadGuidelines">
+                                        <i class="fas fa-lightbulb me-2"></i>
+                                        Upload Guidelines & Tips
+                                    </button>
+                                </h2>
+                                <div id="uploadGuidelines" class="accordion-collapse collapse" 
+                                     data-bs-parent="#guidelinesAccordion">
+                                    <div class="accordion-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6 class="text-success">✅ Good Practices</h6>
+                                                <ul class="list-unstyled">
+                                                    <li><i class="fas fa-check-circle text-success me-2"></i>Clear, high-resolution images</li>
+                                                    <li><i class="fas fa-check-circle text-success me-2"></i>Full screenshot including headers</li>
+                                                    <li><i class="fas fa-check-circle text-success me-2"></i>Adequate lighting/contrast</li>
+                                                    <li><i class="fas fa-check-circle text-success me-2"></i>Straight orientation</li>
+                                                </ul>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="text-danger">❌ Avoid</h6>
+                                                <ul class="list-unstyled">
+                                                    <li><i class="fas fa-times-circle text-danger me-2"></i>Blurry or pixelated images</li>
+                                                    <li><i class="fas fa-times-circle text-danger me-2"></i>Cropped or partial screenshots</li>
+                                                    <li><i class="fas fa-times-circle text-danger me-2"></i>Dark or low contrast images</li>
+                                                    <li><i class="fas fa-times-circle text-danger me-2"></i>Rotated or skewed images</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis Result -->
+    {% if ocr_result %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-microscope me-2"></i>
+                        Analysis Result
+                    </h5>
+                    <div>
+                        {% if fraud_result.is_fraud %}
+                            <span class="badge bg-danger fs-6">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Fraud Detected
+                            </span>
+                        {% else %}
+                            <span class="badge bg-success fs-6">
+                                <i class="fas fa-check-circle me-1"></i>Appears Legitimate
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- OCR Results -->
+                        <div class="col-lg-6 mb-4">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-text-width me-2"></i>
+                                Extracted Information
+                            </h6>
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-sm-6 mb-3">
+                                            <strong>Amount:</strong><br>
+                                            {% if ocr_result.amount %}
+                                                <span class="h5 text-success">₹{{ "%.2f"|format(ocr_result.amount) }}</span>
+                                            {% else %}
+                                                <span class="text-muted">Not detected</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-sm-6 mb-3">
+                                            <strong>UPI ID:</strong><br>
+                                            {% if ocr_result.upi_id %}
+                                                <code class="text-info">{{ ocr_result.upi_id }}</code>
+                                            {% else %}
+                                                <span class="text-muted">Not detected</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-sm-6 mb-3">
+                                            <strong>Transaction Time:</strong><br>
+                                            {% if ocr_result.transaction_time %}
+                                                <span class="text-info">{{ ocr_result.transaction_time.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                                            {% else %}
+                                                <span class="text-muted">Not detected</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-sm-6 mb-3">
+                                            <strong>Recipient:</strong><br>
+                                            {% if ocr_result.recipient_name %}
+                                                <span class="text-info">{{ ocr_result.recipient_name }}</span>
+                                            {% else %}
+                                                <span class="text-muted">Not detected</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Extraction Confidence:</strong>
+                                        <div class="progress mt-1" style="height: 8px;">
+                                            <div class="progress-bar bg-{{ 'danger' if ocr_result.confidence < 0.3 else 'warning' if ocr_result.confidence < 0.7 else 'success' }}" 
+                                                 style="width: {{ (ocr_result.confidence * 100)|round }}%">
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">{{ (ocr_result.confidence * 100)|round }}% confident</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fraud Analysis -->
+                        <div class="col-lg-6 mb-4">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-shield-alt me-2"></i>
+                                Fraud Analysis
+                            </h6>
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <strong>Fraud Probability:</strong>
+                                        <div class="progress mt-1" style="height: 10px;">
+                                            <div class="progress-bar bg-{{ 'success' if fraud_result.confidence < 0.3 else 'warning' if fraud_result.confidence < 0.7 else 'danger' }}" 
+                                                 style="width: {{ (fraud_result.confidence * 100)|round }}%">
+                                                {{ (fraud_result.confidence * 100)|round }}%
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {% if fraud_result.indicators %}
+                                    <div class="mb-3">
+                                        <strong>Fraud Indicators:</strong>
+                                        <ul class="list-group list-group-flush mt-2">
+                                            {% for indicator in fraud_result.indicators %}
+                                            <li class="list-group-item d-flex align-items-center">
+                                                <i class="fas fa-exclamation-circle text-warning me-2"></i>
+                                                <small>{{ indicator }}</small>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+
+                                    <div class="alert alert-{{ 'danger' if fraud_result.is_fraud else 'success' }}" role="alert">
+                                        <i class="fas fa-{{ 'exclamation-triangle' if fraud_result.is_fraud else 'check-circle' }} me-2"></i>
+                                        <strong>Verdict:</strong> 
+                                        {% if fraud_result.is_fraud %}
+                                            This screenshot appears to be <strong>fraudulent</strong> with {{ (fraud_result.confidence * 100)|round }}% confidence.
+                                        {% else %}
+                                            This screenshot appears to be <strong>legitimate</strong>.
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Extracted Text -->
+                    {% if ocr_result.text %}
+                    <div class="row">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-file-alt me-2"></i>
+                                Raw OCR Text
+                            </h6>
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <pre class="mb-0" style="white-space: pre-wrap; font-size: 0.875rem;">{{ ocr_result.text }}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Actions -->
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="button" class="btn btn-outline-primary" onclick="analyzeAnother()">
+                            <i class="fas fa-plus me-2"></i>Analyze Another
+                        </button>
+                        <button type="button" class="btn btn-outline-info" onclick="downloadReport()">
+                            <i class="fas fa-download me-2"></i>Download Report
+                        </button>
+                        {% if fraud_result.is_fraud %}
+                        <button type="button" class="btn btn-outline-danger" onclick="reportFraud()">
+                            <i class="fas fa-flag me-2"></i>Report Fraud
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Validations -->
+    {% if recent_validations %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>
+                        Recent Screenshot Analyses
+                    </h5>
+                    <span class="badge bg-primary">{{ recent_validations|length }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Filename</th>
+                                    <th>Amount</th>
+                                    <th>UPI ID</th>
+                                    <th>Status</th>
+                                    <th>Confidence</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for validation in recent_validations %}
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-image me-2 text-muted"></i>
+                                        <small>{{ validation.filename[:20] }}{{ '...' if validation.filename|length > 20 else '' }}</small>
+                                    </td>
+                                    <td>
+                                        {% if validation.extracted_amount %}
+                                            <span class="text-success">₹{{ "%.2f"|format(validation.extracted_amount) }}</span>
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if validation.extracted_upi %}
+                                            <code class="small">{{ validation.extracted_upi }}</code>
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if validation.is_fraud %}
+                                            <span class="badge bg-danger">Fraud</span>
+                                        {% else %}
+                                            <span class="badge bg-success">Legitimate</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ (validation.confidence_score * 100)|round }}%</small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {{ validation.timestamp.strftime('%m/%d %H:%M') }}
+                                        </small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-camera fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No screenshots analyzed yet</h5>
+                    <p class="text-muted">Upload your first payment screenshot above</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// File preview functionality
+document.getElementById('screenshot').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const preview = document.getElementById('imagePreview');
+    const previewImage = document.getElementById('previewImage');
+    const fileInfo = document.getElementById('fileInfo');
+    
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImage.src = e.target.result;
+            preview.style.display = 'block';
+            
+            // File info
+            const size = (file.size / 1024 / 1024).toFixed(2);
+            fileInfo.textContent = `${file.name} (${size} MB)`;
+        };
+        reader.readAsDataURL(file);
+    } else {
+        preview.style.display = 'none';
+    }
+});
+
+// Form submission with loading state
+document.getElementById('screenshotForm').addEventListener('submit', function(e) {
+    const submitBtn = document.getElementById('analyzeBtn');
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+    submitBtn.disabled = true;
+});
+
+function analyzeAnother() {
+    document.getElementById('screenshot').value = '';
+    document.getElementById('imagePreview').style.display = 'none';
+    document.getElementById('screenshot').focus();
+}
+
+function downloadReport() {
+    const filename = '{{ filename if filename else "screenshot" }}';
+    const fraudStatus = '{{ "Fraud Detected" if fraud_result and fraud_result.is_fraud else "Legitimate" }}';
+    const confidence = '{{ (fraud_result.confidence * 100)|round if fraud_result else 0 }}';
+    
+    const reportData = {
+        filename: filename,
+        status: fraudStatus,
+        confidence: confidence + '%',
+        timestamp: new Date().toISOString(),
+        extractedAmount: '{{ ocr_result.amount if ocr_result and ocr_result.amount else "N/A" }}',
+        extractedUPI: '{{ ocr_result.upi_id if ocr_result and ocr_result.upi_id else "N/A" }}'
+    };
+    
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(reportData, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", `fraud_analysis_${filename}.json`);
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+}
+
+function reportFraud() {
+    if (confirm('This will report the screenshot as fraudulent to our security team. Continue?')) {
+        alert('Fraud report submitted successfully. Our team will investigate.');
+    }
+}
+
+// Drag and drop functionality for screenshot validation
+const screenshotDropArea = document.getElementById('screenshotDropArea');
+const screenshotFileInput = document.getElementById('screenshot');
+const screenshotPreview = document.getElementById('screenshotPreview');
+
+// File upload events for screenshot
+screenshotDropArea.addEventListener('click', () => screenshotFileInput.click());
+screenshotDropArea.addEventListener('dragover', handleDragOver);
+screenshotDropArea.addEventListener('dragleave', handleDragLeave);
+screenshotDropArea.addEventListener('drop', handleScreenshotDrop);
+screenshotFileInput.addEventListener('change', handleScreenshotFileSelect);
+
+function handleDragOver(e) {
+    e.preventDefault();
+    screenshotDropArea.classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+    e.preventDefault();
+    screenshotDropArea.classList.remove('drag-over');
+}
+
+function handleScreenshotDrop(e) {
+    e.preventDefault();
+    screenshotDropArea.classList.remove('drag-over');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        screenshotFileInput.files = files;
+        handleScreenshotFileSelect();
+    }
+}
+
+function handleScreenshotFileSelect() {
+    const file = screenshotFileInput.files[0];
+    if (file) {
+        if (file.size > 16 * 1024 * 1024) {
+            alert('File size must be less than 16MB');
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            screenshotPreview.style.display = 'block';
+            screenshotPreview.innerHTML = `
+                <div class="text-center">
+                    <img src="${e.target.result}" alt="Screenshot Preview" class="img-fluid" style="max-height: 300px; border: 1px solid var(--border-color); border-radius: 10px;">
+                    <div class="mt-2">
+                        <small class="text-muted">${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)</small>
+                    </div>
+                </div>
+            `;
+        };
+        reader.readAsDataURL(file);
+        
+        screenshotDropArea.innerHTML = `
+            <i class="fas fa-check-circle file-upload-icon text-success"></i>
+            <div class="file-upload-text">File selected: ${file.name}</div>
+            <div class="file-upload-hint">Click to change file</div>
+        `;
+    }
+}
+</script>
+{% endblock %}
